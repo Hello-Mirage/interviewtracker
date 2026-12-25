@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AudioWaveform, CircleDot } from "lucide-react";
+import { AudioWaveform, CircleDot, FileCheck2, Mic } from "lucide-react";
 import { DEFAULT_CONFIG } from "@/lib/presets";
 import type {
   ApiHealthStatus,
@@ -12,11 +12,14 @@ import type {
 } from "@/lib/types";
 import { InterviewSetup } from "./InterviewSetup";
 import { LiveInterviewRoom } from "./LiveInterviewRoom";
+import { ResumeChecker } from "./ResumeChecker";
 import { ScorecardView } from "./ScorecardView";
 
+type Section = "interview" | "resume";
 type Stage = "setup" | "live" | "report";
 
 export function InterviewStudio() {
+  const [section, setSection] = useState<Section>("interview");
   const [stage, setStage] = useState<Stage>("setup");
   const [health, setHealth] = useState<ApiHealthStatus | null>(null);
   const [config, setConfig] = useState<InterviewConfig>(DEFAULT_CONFIG);
@@ -131,6 +134,7 @@ export function InterviewStudio() {
   };
 
   const handleRestart = () => {
+    setSection("interview");
     setStage("setup");
     setPlan(null);
     setTurns([]);
@@ -140,44 +144,92 @@ export function InterviewStudio() {
     setError(null);
   };
 
+  const handlePracticeFromResume = (payload: {
+    role: string;
+    topics: string[];
+    context: string;
+  }) => {
+    setConfig((prev) => ({
+      ...prev,
+      role: payload.role || prev.role,
+      customTopics: payload.topics.slice(0, 8),
+      jobDescription: payload.context
+        ? `${payload.context}${prev.jobDescription ? `\n\n${prev.jobDescription}` : ""}`
+        : prev.jobDescription,
+    }));
+    setSection("interview");
+    setStage("setup");
+    setError(null);
+  };
+
   return (
     <div className="min-h-screen studio-grid">
       {/* Persistent Header */}
       <header className="no-print sticky top-0 z-30 border-b border-white/[0.08] bg-[#0B0D12]/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={handleRestart}
-            className="flex items-center gap-2.5 text-left"
+            className="flex shrink-0 items-center gap-2.5 text-left"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 shadow-lg shadow-orange-500/20">
               <AudioWaveform className="h-5 w-5 text-zinc-950" />
             </div>
-            <div>
+            <div className="hidden sm:block">
               <p className="text-sm font-semibold tracking-tight text-white">Svara Interview</p>
               <p className="text-[11px] text-zinc-500">Sarvam 105B · Dictate · Bulbul</p>
             </div>
           </button>
 
+          {/* Primary section tabs */}
+          <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
+            <button
+              type="button"
+              onClick={() => setSection("interview")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                section === "interview"
+                  ? "bg-amber-400 text-zinc-950 shadow-sm"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5" />
+              Interview Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("resume")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                section === "resume"
+                  ? "bg-amber-400 text-zinc-950 shadow-sm"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              <FileCheck2 className="h-3.5 w-3.5" />
+              Resume Checker
+            </button>
+          </nav>
+
           <div className="flex items-center gap-3">
             {/* Step indicator */}
-            <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-zinc-400 sm:flex">
-              <span className={stage === "setup" ? "font-semibold text-amber-300" : ""}>
-                1. Build
-              </span>
-              <span className="text-zinc-600">/</span>
-              <span className={stage === "live" ? "font-semibold text-amber-300" : ""}>
-                2. Live Interview
-              </span>
-              <span className="text-zinc-600">/</span>
-              <span className={stage === "report" ? "font-semibold text-amber-300" : ""}>
-                3. Scorecard
-              </span>
-            </div>
+            {section === "interview" && (
+              <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-zinc-400 lg:flex">
+                <span className={stage === "setup" ? "font-semibold text-amber-300" : ""}>
+                  1. Build
+                </span>
+                <span className="text-zinc-600">/</span>
+                <span className={stage === "live" ? "font-semibold text-amber-300" : ""}>
+                  2. Live
+                </span>
+                <span className="text-zinc-600">/</span>
+                <span className={stage === "report" ? "font-semibold text-amber-300" : ""}>
+                  3. Scorecard
+                </span>
+              </div>
+            )}
 
             {health && (
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium sm:inline-flex ${
                   health.configured
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                     : "border-amber-500/30 bg-amber-500/10 text-amber-300"
@@ -192,7 +244,16 @@ export function InterviewStudio() {
       </header>
 
       <main className="pb-16">
-        {stage === "setup" && (
+        {section === "resume" && (
+          <ResumeChecker
+            languageCode={config.languageCode}
+            speaker={config.speaker}
+            ttsModel={config.ttsModel}
+            onPracticeFromResume={handlePracticeFromResume}
+          />
+        )}
+
+        {section === "interview" && stage === "setup" && (
           <InterviewSetup
             config={config}
             onChange={setConfig}
@@ -203,7 +264,7 @@ export function InterviewStudio() {
           />
         )}
 
-        {stage === "live" && plan && (
+        {section === "interview" && stage === "live" && plan && (
           <>
             {error && (
               <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -226,7 +287,7 @@ export function InterviewStudio() {
           </>
         )}
 
-        {stage === "report" && plan && report && (
+        {section === "interview" && stage === "report" && plan && report && (
           <ScorecardView
             config={config}
             plan={plan}

@@ -120,3 +120,36 @@ export interface ApiHealthStatus {
   ttsModel: string;
   dictateModel: string;
 }
+
+export interface ResumeSectionOpinion {
+  section: string;
+  score: number;
+  opinion: string;
+  fix: string;
+}
+
+export interface ResumeBulletRewrite {
+  original: string;
+  improved: string;
+  why: string;
+}
+
+export interface ResumeReview {
+  candidateName?: string;
+  inferredRole?: string;
+  overallScore: number;
+  atsScore: number;
+  roleFitScore?: number;
+  verdict: "Standout" | "Strong" | "Solid — Needs Polish" | "Major Revision Needed";
+  hiringManagerOpinion: string;
+  firstImpression: string;
+  strengths: string[];
+  redFlags: string[];
+  missingKeywords: string[];
+  sectionOpinions: ResumeSectionOpinion[];
+  bulletRewrites: ResumeBulletRewrite[];
+  quickWins: string[];
+  suggestedInterviewTopics: string[];
+  modelUsed: string;
+  generatedAt: string;
+}
